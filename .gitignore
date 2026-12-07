@@ -1,0 +1,20 @@
+
+# Environment secrets
+backend/.env
+
+# Python
+backend/.venv/
+backend/venv/
+__pycache__/
+*.pyc
+
+# User uploaded private documents
+backend/private_media/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+.vscode/
