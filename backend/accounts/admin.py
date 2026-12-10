@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
@@ -15,9 +14,11 @@ class CustomUserAdmin(UserAdmin):
         "email",
         "first_name",
         "last_name",
+        "phone",
         "role",
         "is_staff",
     )
+    search_fields = ("email", "first_name", "last_name", "phone")
 
     fieldsets = (
         (None, {
@@ -80,6 +81,7 @@ class CompanyAdmin(admin.ModelAdmin):
         "company_name",
         "sector",
         "city",
+        "description",
         "verification_document",
         "status",
         "created_at",

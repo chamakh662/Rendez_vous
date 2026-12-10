@@ -6,8 +6,8 @@ import { post, get } from "./http";
 // ==========================================
 
 // Demander l'envoi du code OTP
-export const sendRegisterOtp = (email) =>
-  post("/register/send-otp/", { email });
+export const sendRegisterOtp = (email, phone) =>
+  post("/register/send-otp/", { email, phone });
 
 // Vérifier le code OTP d'inscription
 export const verifyRegisterOtp = (email, otp) =>
@@ -25,6 +25,14 @@ export function registerProfessional(formData, document) {
 
   return post("/register/professional/", body);
 }
+// Créer le compte client (après vérification de l'email par OTP)
+export const registerClient = (formData) =>
+  post("/register/client/", formData);
+
+// Connexion client : email + mot de passe
+export const loginClient = (email, password) =>
+  post("/login/client/", { email, password });
+
 
 // ==========================================
 // CONNEXION PROFESSIONNELLE (US2)

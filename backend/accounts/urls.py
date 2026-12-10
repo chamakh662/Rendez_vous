@@ -1,4 +1,3 @@
-
 from django.urls import path
 
 from .views import (
@@ -11,6 +10,13 @@ from .views import (
     list_pending_companies,
     approve_company,
     reject_company,
+    register_client,
+    login_client,
+)
+
+from .public_views import (
+    public_companies,
+    public_company_detail,
 )
 
 urlpatterns = [
@@ -50,6 +56,19 @@ urlpatterns = [
         name="login_admin"
     ),
 
+    # Entreprises validées visibles par les visiteurs (accueil)
+    path(
+        "companies/public/",
+        public_companies,
+        name="public_companies"
+    ),
+
+    path(
+        "companies/<int:company_id>/public/",
+        public_company_detail,
+        name="public_company_detail"
+    ),
+
     # US29 - Consultation des demandes
     path(
         "admin/pending-companies/",
@@ -68,5 +87,16 @@ urlpatterns = [
         "admin/companies/<int:company_id>/reject/",
         reject_company,
         name="reject_company"
+    ),
+    # Inscription et connexion client
+    path(
+        "register/client/",
+        register_client,
+        name="register_client"
+    ),
+    path(
+        "login/client/",
+        login_client,
+        name="login_client"
     ),
 ]

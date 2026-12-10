@@ -135,6 +135,7 @@ function AdminPendingCompaniesPage({ onLogout }) {
               <th>Ville</th>
               <th>Professionnel</th>
               <th>Email</th>
+              <th>Téléphone</th>        
               <th>Document</th>
               <th>Statut</th>
               <th>Date</th>
@@ -160,6 +161,7 @@ function AdminPendingCompaniesPage({ onLogout }) {
                 </td>
 
                 <td>{company.owner_email || "-"}</td>
+                <td>{company.owner_phone || "-"}</td> 
 
                 <td>
                   {company.verification_document ? (

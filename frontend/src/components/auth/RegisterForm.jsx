@@ -1,9 +1,9 @@
-
 import { useState } from "react";
 import FormField from "../common/FormField";
 import AlertMessage from "../common/AlertMessage";
 import { sendRegisterOtp } from "../../services/authService";
 import { extractMessage } from "../../services/http";
+import { isValidTunisianPhone, PHONE_ERROR } from "../../utils/phone";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 Mo
 
@@ -14,7 +14,9 @@ function RegisterForm({ onOtpRequired }) {
     company_name: "",
     sector: "",
     city: "Sfax",
+    description: "",
     email: "",
+    phone: "",
     password: "",
   });
 
@@ -47,6 +49,10 @@ function RegisterForm({ onOtpRequired }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage("");
+        if (!isValidTunisianPhone(formData.phone)) {
+      setMessage(PHONE_ERROR);
+      return;
+    }
 
     if (!document) {
       setMessage("Veuillez sélectionner un document.");
@@ -64,7 +70,7 @@ function RegisterForm({ onOtpRequired }) {
       const email = formData.email.trim();
 
       // Étape 1 : demander l'envoi du code OTP
-      const { ok, data } = await sendRegisterOtp(email);
+      const { ok, data } = await sendRegisterOtp(email, formData.phone);
 
       if (!ok) {
         setMessage(extractMessage(data));
@@ -129,6 +135,19 @@ function RegisterForm({ onOtpRequired }) {
           onChange={handleChange}
           required
         />
+                <FormField
+          id="phone"
+          label="Numéro de téléphone"
+          type="tel"
+          name="phone"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="Ex : 20 123 456"
+          hint="Numéro tunisien (8 chiffres, +216 facultatif)"
+          value={formData.phone}
+          onChange={handleChange}
+          required
+        />
 
         <FormField
           label="Mot de passe"
@@ -169,6 +188,25 @@ function RegisterForm({ onOtpRequired }) {
           value={formData.city}
           onChange={handleChange}
         />
+
+        <div className="form-field">
+          <label htmlFor="description">Description de votre activité</label>
+
+          <textarea
+            id="description"
+            name="description"
+            className="form-field-input"
+            rows="4"
+            maxLength="500"
+            placeholder="Présentez votre activité en quelques phrases (visible sur la page d'accueil)"
+            value={formData.description}
+            onChange={handleChange}
+          />
+
+          <small className="field-hint">
+            {formData.description.length}/500 caractères
+          </small>
+        </div>
       </div>
 
       <div className="register-form-section document-section">

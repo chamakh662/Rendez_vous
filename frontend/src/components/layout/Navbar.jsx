@@ -3,9 +3,16 @@ function Navbar({
   onLogin,
   onRegister,
   onLogout,
+  onLogoClick,
+  showLinks = true,
 }) {
   const handleLogoClick = (event) => {
     event.preventDefault();
+
+    if (onLogoClick) {
+      onLogoClick();
+      return;
+    }
 
     if (!isLoggedIn) {
       window.location.hash = "accueil";
@@ -31,10 +38,10 @@ function Navbar({
         </span>
       </a>
 
-      {!isLoggedIn && (
+      {!isLoggedIn && showLinks && (
         <nav className="nav-links" aria-label="Navigation principale">
           <a href="#accueil">Accueil</a>
-          <a href="#services">Services</a>
+          <a href="#professionnels">Professionnels</a>
           <a href="#about">À propos</a>
         </nav>
       )}

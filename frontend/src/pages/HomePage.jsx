@@ -1,28 +1,26 @@
-
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import HeroSection from "../components/home/HeroSection";
 import FeaturesSection from "../components/home/FeaturesSection";
-import ServicesSection from "../components/home/ServicesSection";
+import CompaniesSection from "../components/home/CompaniesSection";
 
-function HomePage({ goTo }) {
+function HomePage({ goTo, onOpenCompany }) {
   return (
     <div className="home-page">
       {/* Barre de navigation */}
       <Navbar
-        onLogin={() => goTo("connexion")}
-        onRegister={() => goTo("inscription")}
+        onLogin={() => goTo("connexion-client")}
+        onRegister={() => goTo("inscription-client")}
       />
 
-      {/* Section principale */}
       <HeroSection
-        onRegister={() => goTo("inscription")}
-        onLogin={() => goTo("connexion")}
+        onRegister={() => goTo("inscription-client")}
+        onLogin={() => goTo("connexion-client")}
       />
 
       {/* Présentation des fonctionnalités */}
       <FeaturesSection />
-      <ServicesSection />
+      <CompaniesSection onOpenCompany={onOpenCompany} />
 
       {/* Accès administrateur */}
       <section className="home-admin-section">

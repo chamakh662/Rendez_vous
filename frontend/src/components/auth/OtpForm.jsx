@@ -5,6 +5,7 @@ import {
   verifyRegisterOtp,
   verifyLoginOtp,
   registerProfessional,
+  registerClient,
   saveSession,
 } from "../../services/authService";
 import { extractMessage } from "../../services/http";
@@ -24,7 +25,13 @@ function OtpForm({
   const [loading, setLoading] = useState(false);
 
   const showError = (text) => {
-    setMessage({ text, type: "error" });
+    setMessage({
+          text:
+            registrationData.role === "client"
+              ? "Compte créé avec succès ! Vous pouvez maintenant vous connecter."
+              : "Compte créé avec succès ! Votre dossier est en attente de validation.",
+          type: "success",
+        });
   };
 
   const handleOtpChange = (e) => {
@@ -61,10 +68,13 @@ function OtpForm({
           return;
         }
 
-        const created = await registerProfessional(
-          registrationData.formData,
-          registrationData.document
-        );
+        const created =
+          registrationData.role === "client"
+            ? await registerClient(registrationData.formData)
+            : await registerProfessional(
+                registrationData.formData,
+                registrationData.document
+              );
 
         if (!created.ok) {
           showError(

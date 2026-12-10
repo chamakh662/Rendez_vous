@@ -1,4 +1,3 @@
-
 from rest_framework import status, serializers
 from rest_framework.decorators import (
     api_view,
@@ -15,9 +14,11 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .serializers import (
     ProfessionalRegisterSerializer,
+    ClientRegisterSerializer,
     PendingCompanySerializer,
 )
 from .models import Company
+from .phone import normalize_tn_phone
 from .otp_service import (
     send_email_otp,
     verify_email_otp,
@@ -51,6 +52,25 @@ def send_register_otp(request):
             {"message": "Cette adresse email est déjà utilisée."},
             status=status.HTTP_400_BAD_REQUEST
         )
+
+    # Le téléphone est contrôlé dès maintenant pour éviter
+    # à l'utilisateur de saisir son OTP avant de voir l'erreur.
+    phone = request.data.get("phone")
+
+    if phone not in (None, ""):
+        try:
+            phone = normalize_tn_phone(phone)
+        except ValueError as error:
+            return Response(
+                {"message": str(error)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if User.objects.filter(phone=phone).exists():
+            return Response(
+                {"message": "Ce numéro de téléphone est déjà utilisé."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
     try:
         success, message = send_email_otp(email, "register")
@@ -144,11 +164,123 @@ def register_professional(request):
                 "first_name": user.first_name,
                 "last_name": user.last_name,
                 "email": user.email,
+                "phone": user.phone,
                 "role": user.role,
             },
             "company_status": "pending",
         },
         status=status.HTTP_201_CREATED
+    )
+
+
+# ==========================================
+# INSCRIPTION CLIENT
+# (l'email est d'abord vérifié avec register/send-otp
+#  puis register/verify-otp, comme pour les professionnels)
+# ==========================================
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def register_client(request):
+
+    serializer = ClientRegisterSerializer(data=request.data)
+
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    email = serializer.validated_data["email"].strip().lower()
+
+    # Vérifier que cet email a bien été confirmé par OTP
+    if not consume_verified_email(email, "register"):
+        return Response(
+            {
+                "message": (
+                    "Veuillez vérifier votre adresse email avec le code OTP "
+                    "avant de créer votre compte."
+                )
+            },
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    user = serializer.save()
+
+    return Response(
+        {
+            "message": "Compte client créé avec succès.",
+            "user": {
+                "id": user.id,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "email": user.email,
+                "phone": user.phone,
+                "role": user.role,
+            },
+        },
+        status=status.HTTP_201_CREATED
+    )
+
+
+# ==========================================
+# CONNEXION CLIENT (email + mot de passe)
+# ==========================================
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def login_client(request):
+
+    email = str(request.data.get("email", "")).strip().lower()
+    password = request.data.get("password", "")
+
+    if not email or not password:
+        return Response(
+            {"message": "Veuillez saisir votre email et votre mot de passe."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    user = User.objects.filter(email__iexact=email).first()
+
+    if user is None or not user.check_password(password):
+        return Response(
+            {"message": "Email ou mot de passe incorrect."},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    if (
+        user.role != User.Role.CLIENT
+        or user.is_staff
+        or user.is_superuser
+    ):
+        return Response(
+            {"message": "Ce compte n'est pas un compte client."},
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    if not user.is_active:
+        return Response(
+            {"message": "Votre compte est désactivé."},
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    refresh = RefreshToken.for_user(user)
+
+    return Response(
+        {
+            "message": "Connexion réussie.",
+            "refresh": str(refresh),
+            "access": str(refresh.access_token),
+            "user": {
+                "id": user.id,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "email": user.email,
+                "phone": user.phone,
+                "role": user.role,
+            }
+        },
+        status=status.HTTP_200_OK
     )
 
 
@@ -324,6 +456,7 @@ def verify_login_otp(request):
                 "first_name": user.first_name,
                 "last_name": user.last_name,
                 "email": user.email,
+                "phone": user.phone,
                 "role": user.role,
                 "company_name": company.company_name,
             }
@@ -421,7 +554,6 @@ def list_pending_companies(request):
     )
 
 
-
 # ==========================================
 # US30 - ACCEPTER UNE ENTREPRISE
 # ==========================================
@@ -502,4 +634,3 @@ def reject_company(request, company_id):
         },
         status=status.HTTP_200_OK
     )
-

@@ -1,59 +1,24 @@
-
 from rest_framework import serializers
 from django.db import transaction
 from django.core.validators import FileExtensionValidator
 import dns.resolver
 
 from .models import User, Company, validate_file_size
+from .phone import normalize_tn_phone
 
 
-class ProfessionalRegisterSerializer(serializers.Serializer):
+# Validations communes à l'inscription client et professionnel
+class RegistrationValidationMixin:
 
-    first_name = serializers.CharField(max_length=150)
-    last_name = serializers.CharField(max_length=150)
-
-    email = serializers.EmailField()
-
-    password = serializers.CharField(
-        write_only=True,
-        min_length=8
-    )
-
-    company_name = serializers.CharField(max_length=150)
-    sector = serializers.CharField(max_length=100)
-
-    city = serializers.CharField(
-        max_length=100,
-        required=False,
-        allow_blank=True
-    )
-
-    verification_document = serializers.FileField(
-        required=True,
-        write_only=True,
-        validators=[
-            FileExtensionValidator(
-                allowed_extensions=["pdf", "jpg", "jpeg", "png"]
-            ),
-            validate_file_size,
-        ]
-    )
-
-    # Vérification de l'email
     def validate_email(self, value):
 
         value = value.strip().lower()
 
-        # 1. Vérifier le format
-        # EmailField effectue déjà cette vérification.
-
-        # 2. Vérifier si l'email existe déjà dans notre plateforme
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError(
                 "Cette adresse email est déjà utilisée sur RendezVousPro."
             )
 
-        # 3. Vérifier si le domaine possède des serveurs MX
         domain = value.split("@")[-1]
 
         try:
@@ -86,6 +51,64 @@ class ProfessionalRegisterSerializer(serializers.Serializer):
 
         return value
 
+    def validate_phone(self, value):
+
+        try:
+            phone = normalize_tn_phone(value)
+        except ValueError as error:
+            raise serializers.ValidationError(str(error))
+
+        if User.objects.filter(phone=phone).exists():
+            raise serializers.ValidationError(
+                "Ce numéro de téléphone est déjà utilisé."
+            )
+
+        return phone
+
+
+class ProfessionalRegisterSerializer(
+    RegistrationValidationMixin,
+    serializers.Serializer
+):
+
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+
+    email = serializers.EmailField()
+
+    phone = serializers.CharField(max_length=20)
+
+    password = serializers.CharField(
+        write_only=True,
+        min_length=8
+    )
+
+    company_name = serializers.CharField(max_length=150)
+    sector = serializers.CharField(max_length=100)
+
+    city = serializers.CharField(
+        max_length=100,
+        required=False,
+        allow_blank=True
+    )
+
+    description = serializers.CharField(
+        max_length=500,
+        required=False,
+        allow_blank=True
+    )
+
+    verification_document = serializers.FileField(
+        required=True,
+        write_only=True,
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=["pdf", "jpg", "jpeg", "png"]
+            ),
+            validate_file_size,
+        ]
+    )
+
     @transaction.atomic
     def create(self, validated_data):
 
@@ -100,6 +123,7 @@ class ProfessionalRegisterSerializer(serializers.Serializer):
             password=password,
             first_name=validated_data["first_name"],
             last_name=validated_data["last_name"],
+            phone=validated_data["phone"],
             role=User.Role.PROFESSIONAL
         )
 
@@ -108,11 +132,45 @@ class ProfessionalRegisterSerializer(serializers.Serializer):
             company_name=validated_data["company_name"],
             sector=validated_data["sector"],
             city=validated_data.get("city", ""),
+            description=validated_data.get("description", "").strip(),
             verification_document=verification_document,
             status=Company.Status.PENDING
         )
 
         return user
+
+
+# ==========================================
+# INSCRIPTION CLIENT
+# ==========================================
+
+class ClientRegisterSerializer(
+    RegistrationValidationMixin,
+    serializers.Serializer
+):
+
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+
+    email = serializers.EmailField()
+
+    phone = serializers.CharField(max_length=20)
+
+    password = serializers.CharField(
+        write_only=True,
+        min_length=8
+    )
+
+    def create(self, validated_data):
+
+        return User.objects.create_user(
+            email=validated_data["email"],
+            password=validated_data["password"],
+            first_name=validated_data["first_name"],
+            last_name=validated_data["last_name"],
+            phone=validated_data["phone"],
+            role=User.Role.CLIENT
+        )
 
 
 # ==========================================
@@ -123,6 +181,11 @@ class PendingCompanySerializer(serializers.ModelSerializer):
 
     owner_email = serializers.EmailField(
         source="owner.email",
+        read_only=True
+    )
+
+    owner_phone = serializers.CharField(
+        source="owner.phone",
         read_only=True
     )
 
@@ -150,6 +213,7 @@ class PendingCompanySerializer(serializers.ModelSerializer):
             "sector",
             "city",
             "owner_email",
+            "owner_phone",
             "owner_first_name",
             "owner_last_name",
             "verification_document",
@@ -158,4 +222,3 @@ class PendingCompanySerializer(serializers.ModelSerializer):
         ]
 
         read_only_fields = fields
-

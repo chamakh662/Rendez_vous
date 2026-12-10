@@ -8,8 +8,12 @@ function OtpPage({
   goTo,
   onLoginSuccess,
 }) {
+  const isClient = registrationData?.role === "client";
+
   const backPage =
-    purpose === "register" ? "inscription" : "connexion";
+    purpose === "register"
+      ? isClient ? "inscription-client" : "inscription"
+      : "connexion";
 
   return (
     <div className="otp-page professional-otp-page">
@@ -49,7 +53,9 @@ function OtpPage({
           purpose={purpose}
           registrationData={registrationData}
           onLoginSuccess={onLoginSuccess}
-          onRegisterSuccess={() => goTo("connexion")}
+                    onRegisterSuccess={() =>
+            goTo(isClient ? "connexion-client" : "connexion")
+          }
         />
 
         <button

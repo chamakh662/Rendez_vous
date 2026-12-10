@@ -1,10 +1,15 @@
 
 import LoginForm from "../components/auth/LoginForm";
+import RoleSwitch from "../components/auth/RoleSwitch";
 
 function LoginPage({ goTo, onOtpRequired }) {
   return (
     <div className="login-page professional-login-page">
       <div className="login-card professional-login-card">
+        <RoleSwitch
+          active="professional"
+          onChange={() => goTo("connexion-client")}
+        />
 
         <div className="login-header">
           <div className="professional-login-icon">

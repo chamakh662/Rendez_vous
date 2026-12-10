@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 // Styles
@@ -6,16 +5,21 @@ import "./styles/home.css";
 import "./styles/login.css";
 import "./styles/register.css";
 import "./styles/otp.css";
+import "./styles/role-switch.css";
 
 // Pages
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import ClientLoginPage from "./pages/ClientLoginPage";
+import ClientRegisterPage from "./pages/ClientRegisterPage";
+import ClientDashboardPage from "./pages/ClientDashboardPage";
 import OtpPage from "./pages/OtpPage";
 import ProDashboardPage from "./pages/ProDashboardPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import AdminPendingCompaniesPage from "./pages/AdminPendingCompaniesPage";
 import ServicesPage from "./pages/ServicesPage";
+import CompanyServicesPage from "./pages/CompanyServicesPage";
 
 // Services
 import { getStoredUser, clearSession } from "./services/authService";
@@ -35,8 +39,26 @@ function App() {
     registrationData: null,
   });
 
+  const [selectedCompanyId, setSelectedCompanyId] = useState(null);
+
   const goTo = (destination) => {
     setPage(destination || "accueil");
+  };
+
+  // Ouvrir la page d'un professionnel depuis l'accueil
+  const openCompany = (companyId) => {
+    setSelectedCompanyId(companyId);
+    setPage("entreprise");
+  };
+
+  // Passer à la vérification OTP après le formulaire d'inscription
+  const handleRegisterOtp = (registrationData) => {
+    setOtp({
+      email: registrationData.formData.email,
+      purpose: "register",
+      registrationData,
+    });
+    goTo("otp");
   };
 
   const handleLogout = () => {
@@ -59,19 +81,41 @@ function App() {
 
   switch (page) {
     case "accueil":
-      return <HomePage goTo={goTo} />;
+      return <HomePage goTo={goTo} onOpenCompany={openCompany} />;
+
+    case "entreprise":
+      return (
+        <CompanyServicesPage
+          companyId={selectedCompanyId}
+          goTo={goTo}
+          user={user}
+          onLogout={handleLogout}
+        />
+      );
 
     case "inscription":
       return (
         <RegisterPage
           goTo={goTo}
-          onOtpRequired={(registrationData) => {
-            setOtp({
-              email: registrationData.formData.email,
-              purpose: "register",
-              registrationData,
-            });
-            goTo("otp");
+          onOtpRequired={handleRegisterOtp}
+        />
+      );
+
+    case "inscription-client":
+      return (
+        <ClientRegisterPage
+          goTo={goTo}
+          onOtpRequired={handleRegisterOtp}
+        />
+      );
+
+    case "connexion-client":
+      return (
+        <ClientLoginPage
+          goTo={goTo}
+          onLoginSuccess={(userData) => {
+            setUser(userData);
+            goTo("espace");
           }}
         />
       );
@@ -113,7 +157,18 @@ function App() {
 
     case "espace":
       if (!user || user.role === "admin") {
-        return <HomePage goTo={goTo} />;
+        return <HomePage goTo={goTo} onOpenCompany={openCompany} />;
+      }
+
+      if (user.role === "client") {
+        return (
+          <ClientDashboardPage
+            user={user}
+            onLogout={handleLogout}
+            goTo={goTo}
+            onOpenCompany={openCompany}
+          />
+        );
       }
 
       return (
@@ -126,7 +181,7 @@ function App() {
 
     case "services":
       if (!user || user.role !== "professional") {
-        return <HomePage goTo={goTo} />;
+        return <HomePage goTo={goTo} onOpenCompany={openCompany} />;
       }
 
       return (
@@ -139,13 +194,13 @@ function App() {
 
     case "admin-espace":
       if (!user || user.role !== "admin") {
-        return <HomePage goTo={goTo} />;
+        return <HomePage goTo={goTo} onOpenCompany={openCompany} />;
       }
 
       return <AdminPendingCompaniesPage onLogout={handleLogout} />;
 
     default:
-      return <HomePage goTo={goTo} />;
+      return <HomePage goTo={goTo} onOpenCompany={openCompany} />;
   }
 }
 

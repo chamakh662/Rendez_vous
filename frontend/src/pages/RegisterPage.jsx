@@ -1,5 +1,6 @@
 
 import RegisterForm from "../components/auth/RegisterForm";
+import RoleSwitch from "../components/auth/RoleSwitch";
 
 function RegisterPage({ goTo, onOtpRequired }) {
   return (
@@ -14,6 +15,10 @@ function RegisterPage({ goTo, onOtpRequired }) {
       </button>
 
       <div className="register-container professional-register-container">
+        <RoleSwitch
+          active="professional"
+          onChange={() => goTo("inscription-client")}
+        />
 
         <div className="register-header">
           <div className="register-icon">

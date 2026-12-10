@@ -1,4 +1,3 @@
-
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.core.validators import FileExtensionValidator
@@ -61,6 +60,12 @@ class User(AbstractUser):
         choices=Role.choices,
         default=Role.CLIENT
     )
+    phone = models.CharField(
+        max_length=20,
+        unique=True,
+        null=True,
+        blank=True
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -88,6 +93,9 @@ class Company(models.Model):
     company_name = models.CharField(max_length=150)
     sector = models.CharField(max_length=100)
     city = models.CharField(max_length=100, blank=True)
+
+    # Description affichée sur la carte publique de l'entreprise
+    description = models.TextField(blank=True)
 
     # Document justificatif obligatoire lors d'une nouvelle inscription
     verification_document = models.FileField(
